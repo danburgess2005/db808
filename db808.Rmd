@@ -9,22 +9,17 @@ output: github_document
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-## R Markdown
-
-This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
-
-When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
-
-```{r cars}
-summary(cars)
+For my project i will be predicting whether a steam game will be a hit, meaning 
+the game is within the top 20 percent for revenue earned. i found this dataset
+using kaggle, it can be found with the url: https://www.kaggle.com/datasets/vedauv/what-makes-a-steam-game-a-hit-8000-games.
+```{r}
+R.version.string
 ```
-
-## Including Plots
-
-You can also embed plots, for example:
-
-```{r pressure, echo=FALSE}
-plot(pressure)
+the code above shows that the R version i have completed my project in is version 4.4.2.
+```{r}
+library("readr")
+library("dplyr")
+library("ggplot2")
+library("caret")
 ```
-
-Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+I have installed and called the above libaries. ggplot2 allows me to create easy graphs from my data. readr lets me read my dataset into R. The library dplyr allows me to manipulate tables easier by providing built in tools. The caret library allows lets me build and evaluate predictive models.
