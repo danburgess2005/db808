@@ -31,3 +31,33 @@ names(steam_data) #all column names
 dim(steam_data) #table dimensions
 ```
 Above is my initial checks of the data set. It shows the first 6 records of data, a summary of the data, all the column names and the dimension of the table
+```{r}
+sapply(steam_data, class) #displays datatype of each variable
+sum(duplicated(steam_data)) #counts number of duplicated data
+sum(is.na(steam_data)) #counts number of missing values
+```
+These checks are to make sure there is no missing values and to check what all the column values are uniform.
+```{r}
+table(steam_data$hit) # table of all the games that are a hit compared to not a hit
+prop.table(table(steam_data$hit)) * 100 # the same table but as a percentage of the games
+
+steam_data <- steam_data %>%
+  mutate(
+    hit_label = factor(
+      hit, 
+      levels = c(0,1),
+      labels = c("Non-Hit", "Hit")
+    )
+  )
+
+ggplot(steam_data, aes(x = hit_label, fill = hit_label)) +
+  geom_bar() +
+  labs(
+    title = "Distribuion of Hit and Non-Hit games",
+    x = "Game classification",
+    y = "Number of games",
+    fill = "classification"
+  ) +
+  theme_minimal()
+```
+The above graph shows that only 20 percent of games on steam are considered a hit.
