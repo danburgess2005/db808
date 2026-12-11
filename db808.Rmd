@@ -23,3 +23,11 @@ library("ggplot2")
 library("caret")
 ```
 I have installed and called the above libaries. ggplot2 allows me to create easy graphs from my data. readr lets me read my dataset into R. The library dplyr allows me to manipulate tables easier by providing built in tools. The caret library allows lets me build and evaluate predictive models.
+```{r}
+steam_data <- read_csv("steam_game_hits.csv")
+head(steam_data) #first 6 rows
+summary(steam_data) #summary of data
+names(steam_data) #all column names
+dim(steam_data) #table dimensions
+```
+Above is my initial checks of the data set. It shows the first 6 records of data, a summary of the data, all the column names and the dimension of the table
