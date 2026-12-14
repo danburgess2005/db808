@@ -61,3 +61,21 @@ ggplot(steam_data, aes(x = hit_label, fill = hit_label)) +
   theme_minimal()
 ```
 The above graph shows that only 20 percent of games on steam are considered a hit.
+
+Next part of my EDA i will look into the numerical variables. Within this i will be looking for: unusually large values, highly skewed distributions and if variables have different scales.
+```{r}
+#This code here selects only the numerical columns in the dataset excluding hit
+numerical_data <- steam_data %>%
+  select(where(is.numeric)) %>%
+  select(-hit)
+
+numerical_data
+
+#builds a correlation matrix which tells us the correlation between different columns.
+numeric_corralation <- cor(numerical_data)
+round(numeric_corralation, 2)
+```
+The above correlation matrix shows how strongly each numerical variable is related to others, this is useful as it helps identify any relationships before build classification models. This matrix has shown us that these variables have strong positive correlations: num_reviews and owners_k have a correlation of 0.90 telling us that games with more owners have more reviews; also owners and peak_concurrent_players has a correlation of 0.86 and wishlists_k and revenue_musd have a correlation of 0.60 showing that games with more wishlists tend to generate more revenue.
+variables with negative correlations are: is_indie and team_size with a correlation of -0.84 showing that indie games tend to have smaller development teams. further more is_indie and languages_supported have a correlation of -0.83 telling us that indie games tend to support fewer languages. finally is_indie and price_usd have a correlation of -0.77 which shows indie games tend to have lower prices.
+some final observations is that release_year has very weak correlations with most variables. dlc_count and file_size_gb have a moderate positive correlation of 0.43.
+Now that we have identified positive correlations their is a few important things we need to consider before creating models: including several highly correlated predictors in logistic regression can make coefficient estimates harder to interpret. We need to avoid data leakage, meaning we need to remove variables that are measured after a games released for example: revenue, owners, concurrent players and reviews.
