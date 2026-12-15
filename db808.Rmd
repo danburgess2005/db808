@@ -21,6 +21,7 @@ library("readr")
 library("dplyr")
 library("ggplot2")
 library("caret")
+library("corrplot")
 ```
 I have installed and called the above libaries. ggplot2 allows me to create easy graphs from my data. readr lets me read my dataset into R. The library dplyr allows me to manipulate tables easier by providing built in tools. The caret library allows lets me build and evaluate predictive models.
 ```{r}
@@ -74,8 +75,152 @@ numerical_data
 #builds a correlation matrix which tells us the correlation between different columns.
 numeric_corralation <- cor(numerical_data)
 round(numeric_corralation, 2)
+
+corrplot(
+  numeric_corralation
+)
 ```
 The above correlation matrix shows how strongly each numerical variable is related to others, this is useful as it helps identify any relationships before build classification models. This matrix has shown us that these variables have strong positive correlations: num_reviews and owners_k have a correlation of 0.90 telling us that games with more owners have more reviews; also owners and peak_concurrent_players has a correlation of 0.86 and wishlists_k and revenue_musd have a correlation of 0.60 showing that games with more wishlists tend to generate more revenue.
 variables with negative correlations are: is_indie and team_size with a correlation of -0.84 showing that indie games tend to have smaller development teams. further more is_indie and languages_supported have a correlation of -0.83 telling us that indie games tend to support fewer languages. finally is_indie and price_usd have a correlation of -0.77 which shows indie games tend to have lower prices.
 some final observations is that release_year has very weak correlations with most variables. dlc_count and file_size_gb have a moderate positive correlation of 0.43.
 Now that we have identified positive correlations their is a few important things we need to consider before creating models: including several highly correlated predictors in logistic regression can make coefficient estimates harder to interpret. We need to avoid data leakage, meaning we need to remove variables that are measured after a games released for example: revenue, owners, concurrent players and reviews.
+
+The next part of my EDA will be looking into the catorgical variables and their correlations.
+```{r}
+steam_data <- steam_data %>%
+  mutate(
+    is_indie = factor(is_indie),
+    has_multiplayer = factor(has_multiplayer),
+    early_access = factor(early_access),
+    controller_support = factor(controller_support),
+  )
+categorical_data <-steam_data %>%
+  select(where(~ is.factor(.) || is.character(.)))
+
+categorical_data
+```
+```{r}
+table(steam_data$genre)
+table(steam_data$is_indie)
+table(steam_data$has_multiplayer)
+table(steam_data$early_access)
+table(steam_data$controller_support)
+
+prop.table(table(steam_data$genre)) *100
+```
+```{r}
+ggplot(steam_data, aes(x = genre)) +
+  geom_bar(fill = "red") +
+  labs(
+    title = "Distribution of games by genre",
+    x = "Genre",
+    y = "Number of games"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+ggplot(steam_data, aes(x = is_indie)) +
+  geom_bar(fill = "red") +
+  labs(
+    title = "Distribution of indie and non-indie games",
+    x = "indie status",
+    y = "Number of games"
+  ) +
+  theme_minimal()
+
+ggplot(steam_data, aes(x = has_multiplayer)) +
+  geom_bar(fill = "red") +
+  labs(
+    title = "Distribution of multiplayer and non-mltiplayer games",
+    x = "multiplayer status",
+    y = "Number of games"
+  ) +
+  theme_minimal()
+
+ggplot(steam_data, aes(x = early_access)) +
+  geom_bar(fill = "red") +
+  labs(
+    title = "Distribution of early access and non-early access games",
+    x = "early access status",
+    y = "Number of games"
+  ) +
+  theme_minimal()
+
+ggplot(steam_data, aes(x = controller_support)) +
+  geom_bar(fill = "red") +
+  labs(
+    title = "Distribution of controller supported games",
+    x = "controller support status",
+    y = "Number of games"
+  ) +
+  theme_minimal()
+```
+```{r}
+genre_hit_rate <- steam_data %>%
+  group_by(genre) %>%
+  summarise(
+    total_games = n(),
+    hit_games = sum(hit == 1),
+    hit_rate = mean(as.numeric(as.character(hit))) *100
+  )
+
+genre_hit_rate
+
+ggplot(genre_hit_rate, aes(x = reorder(genre, hit_rate), y = hit_rate)) +
+  geom_col(fill = "red") +
+  coord_flip() +
+  labs(
+    title = "Hit rate by game genre",
+    x = "genre",
+    y = "percentage of Hit games"
+  ) + 
+  theme_minimal()
+
+indie_hit_rate <- steam_data %>%
+  group_by(is_indie) %>%
+  summarise(
+    total_games = n(),
+    hit_games = sum(hit == 1),
+    hit_rate = mean(as.numeric(as.character(hit))) *100
+  )
+
+multiplayer_hit_rate <- steam_data %>%
+  group_by(has_multiplayer) %>%
+  summarise(
+    total_games = n(),
+    hit_games = sum(hit == 1),
+    hit_rate = mean(as.numeric(as.character(hit))) *100
+  )
+
+early_access_hit_rate <- steam_data %>%
+  group_by(early_access) %>%
+  summarise(
+    total_games = n(),
+    hit_games = sum(hit == 1),
+    hit_rate = mean(as.numeric(as.character(hit))) *100
+  )
+
+controller_support_hit_rate <- steam_data %>%
+  group_by(controller_support) %>%
+  summarise(
+    total_games = n(),
+    hit_games = sum(hit == 1),
+    hit_rate = mean(as.numeric(as.character(hit))) *100
+  )
+
+indie_hit_rate
+multiplayer_hit_rate
+early_access_hit_rate
+controller_support_hit_rate
+```
+```{r}
+chisq.test(table(steam_data$genre, steam_data$hit))
+chisq.test(table(steam_data$is_indie, steam_data$hit))
+chisq.test(table(steam_data$has_multiplayer, steam_data$hit))
+chisq.test(table(steam_data$early_access, steam_data$hit))
+chisq.test(table(steam_data$controller_support, steam_data$hit))
+```
+The above analysis of categorical variables shows that: action is the most common genre with approximately 14.7 percent of the data set while racing is the least common genre with 3.15 percent of the data set. This all together shows that the data set contains a reasonable spread of genres, however some genres are represented more than others.
+I then looked into the binary variables distributions. The variabes i looked into was: is_indie, has_multiplayer, early_access and controller_support. This showed us that most games in the data set are indie games which accounted for around 61.5 percent of the dataset. Just over half the games do not have multiplayer, and most of the data set did not have early access with 81 percent of games having no early access. finally these tests showed that approximately 2/3 of the data set supported controllers.
+My next part of my analysis of the categorical variables i looked at the hit rate of each variable. This showed that shooter games had a hit rate of 27.8 percent which was more then 5 percent higher than second which was RPG with 22.2 percent. This also showed us that puzzle games have the lowest hit rate at just 16 percent hit rate. This can suggest that genre will be a useful predictor when it comes to creating models. Finally the other variables showed us that: non indie games had a 30 percent hit rate which was more than double the indie games hit rate of 13.8 percent. As well as that, games with multiplayer support have a hit rate of 23.9 percent compared to 17 percent for games without multiplayer showing that multiplayer games are more likely to become a hit. Games that have early access showed a hit rate of 16.6 percent compared to games without early access that have a hit rate of 20.8 percent. Finally games with controller support had a hit rate of 21.3 percent compared to no controller support that had a hit rate of 17.5 percent.
+Finally, i conducted independent chi-squared tests for each categorical variable to find if their is an association between hit status and that categorical variable. I used a 5 percent significance level and all 5 tests showed that each categorical variable was significant enough to show an association with hit status.
