@@ -224,3 +224,48 @@ The above analysis of categorical variables shows that: action is the most commo
 I then looked into the binary variables distributions. The variabes i looked into was: is_indie, has_multiplayer, early_access and controller_support. This showed us that most games in the data set are indie games which accounted for around 61.5 percent of the dataset. Just over half the games do not have multiplayer, and most of the data set did not have early access with 81 percent of games having no early access. finally these tests showed that approximately 2/3 of the data set supported controllers.
 My next part of my analysis of the categorical variables i looked at the hit rate of each variable. This showed that shooter games had a hit rate of 27.8 percent which was more then 5 percent higher than second which was RPG with 22.2 percent. This also showed us that puzzle games have the lowest hit rate at just 16 percent hit rate. This can suggest that genre will be a useful predictor when it comes to creating models. Finally the other variables showed us that: non indie games had a 30 percent hit rate which was more than double the indie games hit rate of 13.8 percent. As well as that, games with multiplayer support have a hit rate of 23.9 percent compared to 17 percent for games without multiplayer showing that multiplayer games are more likely to become a hit. Games that have early access showed a hit rate of 16.6 percent compared to games without early access that have a hit rate of 20.8 percent. Finally games with controller support had a hit rate of 21.3 percent compared to no controller support that had a hit rate of 17.5 percent.
 Finally, i conducted independent chi-squared tests for each categorical variable to find if their is an association between hit status and that categorical variable. I used a 5 percent significance level and all 5 tests showed that each categorical variable was significant enough to show an association with hit status.
+
+The final step of my EDA is preparing my data set for modelling this will involve removing some variables that wouldn't make good predictors. We will remove variables either to stop data leakage or the variable could be information based on post release of the game. So for my primary model i will be using these predictors: genre, release year, is indie, team size, price usd, has multiplayer, early access, controller support, languages supported and file size in gb.
+```{r}
+model_data <- steam_data %>%
+  select(
+    hit,
+    genre,
+    release_year,
+    is_indie,
+    team_size,
+    price_usd,
+    has_multiplayer,
+    early_access,
+    controller_support,
+    languages_supported,
+    file_size_gb
+  )
+
+model_data <- model_data %>%
+  mutate(
+    hit = factor(hit, levels = c(0,1), 
+                 labels = c("Non-Hit", "Hit"))
+  )
+
+head(model_data) #display first 6 rows
+dim(model_data) #displays dimensions
+str(model_data) #check variable types
+```
+The above is the new model data set that each model will use. The final part of my EDA is preparing my data into 2 subsets: training data and test data.
+```{r}
+set.seed(1)
+
+train_index <- createDataPartition(
+  model_data$hit,
+  p = 0.80,
+  list = FALSE
+)
+
+training_data <- model_data[train_index,]
+test_data <- model_data[-train_index,]
+
+dim(training_data)
+dim(test_data)
+```
+That is the finally part if my EDA done i can finally move onto creating my models.
