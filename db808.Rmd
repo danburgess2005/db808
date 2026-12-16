@@ -25,6 +25,7 @@ library("corrplot")
 ```
 I have installed and called the above libaries. ggplot2 allows me to create easy graphs from my data. readr lets me read my dataset into R. The library dplyr allows me to manipulate tables easier by providing built in tools. The caret library allows lets me build and evaluate predictive models.
 ```{r}
+options(scipen = 999)
 steam_data <- read_csv("steam_game_hits.csv")
 head(steam_data) #first 6 rows
 summary(steam_data) #summary of data
@@ -269,3 +270,65 @@ dim(training_data)
 dim(test_data)
 ```
 That is the finally part if my EDA done i can finally move onto creating my models.
+
+The first model i will create is a Logistic regression model (Binomial GLM). This will be a good first model as the target variable hit has two possible outcomes: Hit and Non-Hit.
+The model will estimate the probability that a game will be a hit based on its characteristics. I will fit the model using the training data and then evaluate it using the test data.
+
+```{r}
+logistic_model <- glm(
+  hit ~ genre + release_year + is_indie + team_size + price_usd + has_multiplayer + early_access + controller_support + file_size_gb,
+  data = training_data,
+  family = binomial(link = "logit")
+)
+
+summary(logistic_model)
+```
+This initial model shows us a few things: indie games have a substantially lower estimated odds of being a hit than non-indie games. Multiplayer games have higher estimated odds of becoming hits. Early access games have a lower estimated odds of becoming hits. Higher prices are associated with slightly higher odds of being a hit. Games with controller support have higher estimated odds of being hits. The variables with a p-value lower than 0.05 are: release year, team_size, file_size and adventure games, horror, platformer, racing, RPG, simulation, sports and strategy games. This means these variables were not significant enough to show a possibility that they contribute to a games success.
+```{r}
+odds_ratio <- exp(coef(logistic_model))
+odds_confidence <- exp(confint.default(logistic_model))
+
+odds_table <- data.frame(
+  Odds_ratio = odds_ratio,
+  Lower_CI = odds_confidence[, 1],
+  Upper_CI = odds_confidence[, 2]
+)
+
+round(odds_table, 4)
+```
+
+The odds ratios above give us a more interpretable measure of the relationships between game characteristics and the likelihood of the game becoming a hit. The strongest negative association was indie status showing an odds ratio of 0.4302 indicating that indie games have approximately 57 percent lower odds of becoming a hit compared to non-indie games.
+multiplayer showed a positive association with an odds ration of 1.5770 which suggest that games with multiplayer capabilities have approximately 57.7 percent higher odds of becoming hits. controller support showed a slightly lower positive association with an estimated odds of 21.4 percent.
+Price had a relatively small positive association with an odds ratio of 1.0084 for each additional dollar.
+overall the results suggest that: indie status, multiplayer, early access are very relevant when examining steam games success.
+
+Now i need to evaluate this logistic regression model by testing it with the test data.
+```{r}
+#predicts the probabilities for test data
+predicted_prob <- predict(
+  logistic_model,
+  newdata = test_data,
+  type = "response"
+)
+
+#classifies them predictions
+predicted_class <- ifelse(
+  predicted_prob >= 0.5,
+  "Hit",
+  "Non-Hit"
+)
+
+#converts classifications into factors
+predicted_class <- factor(
+  predicted_class,
+  levels = c("Non-Hit", "Hit")
+  )
+
+logistic_cm <- confusionMatrix(
+  data = predicted_class,
+  reference = test_data$hit,
+  positive = "Hit"
+)
+logistic_cm
+```
+This model has shown us a fatal flaw that is missed 318 successful game meaning it is only predicting games to be non-hits. The 79.94 percent accuracy is very misleading as 80 percent of the dataset is non-hit. The sensitivity is very poor with a 0.625 hit detection.
