@@ -379,3 +379,82 @@ logistic_cm2 <- confusionMatrix(
 logistic_cm2
 ```
 when the classification threshold was lowered to 0.2 the model achieved an accuracy of 61.88 percent, precision of 28.16 percent and sensitivity of 58.44 percent. The model correctly identified 187 of 320 hit games, however 477 non-hit games was classified as hits. Overall this models performance was poor.
+
+
+The second model will be a decision tree. This classification method makes predictions by splitting data into branches based on predictor variables.
+```{r}
+library(rpart)
+library(rpart.plot)
+
+tree_model <- rpart(
+  hit ~ genre + release_year + is_indie + team_size + price_usd + has_multiplayer + early_access + controller_support + file_size_gb,
+  data = training_data,
+  method = "class",
+  control = rpart.control(
+    cp = 0.001,
+    xval = 10
+  )
+)
+
+printcp(tree_model)
+```
+The above tree used 7 predictors: controller support, file size, genre, multiplayer, price, release year and team size.
+Root node error :1280/6400= 0.2 means that the model predicted every game as a non-hit, it would incorrectly classify 1280 games out of 6400. That represents a 20 percent error rate.
+The results also show that making a tree more complex does not improve the models.
+```{r}
+pruned_tree <- prune(
+  tree_model,
+  cp = 0.0018
+)
+
+printcp(pruned_tree)
+
+rpart.plot(
+  pruned_tree,
+  main = "Prned Decision Tree",
+  extra = 104
+)
+```
+The above tree shows that pruning the decision tree has remove all other branches meaning the decision tree will always predict the games as non-hit Therefore i will go back to the original tree and evaluate that.
+```{r}
+#predicts the probabilities for test data
+tree_prob <- predict(
+  tree_model,
+  newdata = test_data,
+  type = "prob"
+)[, "Hit"]
+
+#classifies them predictions
+tree_pred <- ifelse(
+  tree_prob >= 0.2,
+  "Hit",
+  "Non-Hit"
+)
+
+#converts classifications into factors
+tree_pred <- factor(
+  tree_pred,
+  levels = c("Non-Hit", "Hit")
+  )
+
+tree_cm <- confusionMatrix(
+  tree_pred,
+  test_data$hit,
+  positive = "Hit"
+)
+logistic_cm
+
+tree_roc <- roc(
+  test_data$hit,
+  tree_prob,
+  levels = c("Non-Hit", "Hit"),
+  direction = "<"
+)
+
+tree_cm
+auc(tree_roc)
+```
+The decision tree model achieved an accuracy of 64.81 percent, precision of 28.19 percent and a sensitivity of 49.06 percent using a classification threshold of 0.2.
+The model correctly identified 157 of 320 actual hit games, while incorrectly classifying 400 non-hit games as hits.
+The AUC of 0.5928 suggest a relatively weak ability to predict it games, evel less then the logistic regression model.
+The cross-validation results also indicated that increasing the complexity of the tree did not improve the estimated generalisation performance suggesting that the larger tree may be overfitting the training data.
