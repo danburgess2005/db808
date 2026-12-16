@@ -458,3 +458,68 @@ The decision tree model achieved an accuracy of 64.81 percent, precision of 28.1
 The model correctly identified 157 of 320 actual hit games, while incorrectly classifying 400 non-hit games as hits.
 The AUC of 0.5928 suggest a relatively weak ability to predict it games, evel less then the logistic regression model.
 The cross-validation results also indicated that increasing the complexity of the tree did not improve the estimated generalisation performance suggesting that the larger tree may be overfitting the training data.
+
+The third model im going to create is a random forest model which builds multiple decision trees and combines their predictions.
+```{r}
+library(randomForest)
+```
+```{r}
+random_forest_model <- randomForest(
+  hit ~ genre + release_year + is_indie + team_size + price_usd + has_multiplayer + early_access + controller_support + file_size_gb,
+  data = training_data,
+  ntree = 550, #creates 550 individual trees
+  importance = TRUE
+)
+
+print(random_forest_model)
+```
+The Random Forest output given shows us that 550 trees was created. The Out-of-Bag error rate was 20.58 percent which estimates how often the model makes incorrect predictions on training observations.
+```{r}
+importance(random_forest_model)
+
+varImpPlot(
+  random_forest_model,
+  main = "random Forest - Variable Importace"
+)
+```
+variable importance shows that the model appears to be relying heavily on numerical predictors like file size and team size.
+```{r}
+#predicts the probabilities for test data
+rf_prob <- predict(
+  random_forest_model,
+  newdata = test_data,
+  type = "prob"
+)[, "Hit"]
+
+#classifies them predictions
+rf_pred <- ifelse(
+  rf_prob >= 0.2,
+  "Hit",
+  "Non-Hit"
+)
+
+#converts classifications into factors
+rf_pred <- factor(
+  rf_pred,
+  levels = c("Non-Hit", "Hit")
+  )
+
+rf_cm <- confusionMatrix(
+  rf_pred,
+  test_data$hit,
+  positive = "Hit"
+)
+logistic_cm
+
+rf_roc <- roc(
+  test_data$hit,
+  rf_prob,
+  levels = c("Non-Hit", "Hit"),
+  direction = "<"
+)
+
+rf_cm
+auc(rf_roc)
+```
+The random forest model achieved an accuracy of 60.25 percent, precision of 25.16 percent and sensitivity of 50 percent using a classification threshold of 0.2. The AUC score was 0.5955. This model currently has preformed the worst out of all 3 models i have completed.
+However this poor performance my be because of the imbalance in the target variable.
