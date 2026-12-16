@@ -671,3 +671,17 @@ The model achieved a sensitivity of 56.56 percent and precision of 28.91 percent
 The model correctly identified 181 of the 320 hit games, however incorrectly classified 445 non- hit games as hits.
 Compared to other classification models the neural network achieved the highest f1 score, just marginally outperforming logistic regression. But logistic regression had a slightly higher ROC-AUC of 0.6439. This means that neural network did not provide a substantial improvement despite its greater complexity. This could suggest that the relationships within the selected predictors may be captured sufficiently by simpler models.
 
+Conclusion:
+The aim of this project was to investigate whether Machine Learning models could predict whether a steam game would become a hit based of its characteristics and what characteristics effected a game becoming a hit the most. I created four models: logistic regression, Decision tree, Random forests and a Neural network.
+
+Overall, all 4 models achieved a modest to poor predictive performance. Logistic regression preformed the strongest in terms of ROC-AUC with 0.6439 which showed it had the strongest ability to distinguish between hit and non-hit games across different classification thresholds.
+The Neural network achieved the highest F1 score with 38.15 percent which was only slightly higher than logistic regression with 38.11.
+The Decision tree achieved the highest accuracy of 64.81 percent, while random forest only achieved an accuracy of 60.25.
+
+The result have shown that predicting a steam games success is challenging using the selected variables. The most important predictors in a steams games success are: indie status, multiplayer and game price; however these variables wasn't sufficient enough to produce highly accurate predictions. Perhaps due to other factors being at play for example current market trends which was looked at at all.
+
+A very important finding was that more complex models didn't automatically perform better than simpler models. For example: Neural network and random forest didn't substantially out preform logistic regression.
+
+A big limitation to the project and models was the dataset used as their was only 20 percent of the games classified as a hit making the dataset very imbalanced which changing the classification threshold helped a bit but wasn't going to fully help solve the problem of the dataset being imbalanced. 
+
+To conclude i believe the logistic regression was the best model as it preformed the best with the ROC-AUC score while also being the most simple model to build. However this project ultimately showed that machine learning can identify patterns associated to a steam games success but predicting success remains a difficult task.
