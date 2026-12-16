@@ -523,3 +523,151 @@ auc(rf_roc)
 ```
 The random forest model achieved an accuracy of 60.25 percent, precision of 25.16 percent and sensitivity of 50 percent using a classification threshold of 0.2. The AUC score was 0.5955. This model currently has preformed the worst out of all 3 models i have completed.
 However this poor performance my be because of the imbalance in the target variable.
+
+The final model i will create is a deep learning model. A neural network is developed by sing keras 3 package in R. Before training the data was prepared by converting categorical variables into numerical values using dummy encoding. Predictor values was also standardized so they was on a similar scale. The target value was converted into binary values.
+
+The neural network consisted of an input layer with 19 features, 2 hidden layers conatining 16 neurons each and an output layer containing 1 neuron.
+```{r}
+library(keras3)
+library(tensorflow)
+library(reticulate)
+```
+
+```{r}
+nn_train_data <- training_data %>%
+  select(
+    genre, release_year, is_indie, team_size, price_usd, has_multiplayer, early_access, controller_support, file_size_gb
+  )
+
+nn_test_data <- test_data %>%
+  select(
+    genre, release_year, is_indie, team_size, price_usd, has_multiplayer, early_access, controller_support, file_size_gb
+  )
+
+dummy_model <- caret::dummyVars(
+  ~ .,
+  data = nn_train_data,
+  fullRank = TRUE
+)
+
+nn_train_x <- predict(dummy_model, newdata = nn_train_data)
+
+nn_test_x <- predict(dummy_model, newdata = nn_test_data)
+
+nn_preprocess <- caret::preProcess(
+  nn_train_x,
+  method = c("center", "scale")
+)
+
+nn_train_x <- predict(nn_preprocess, nn_train_x)
+
+nn_test_x <- predict(nn_preprocess, nn_test_x)
+```
+
+```{r}
+nn_test_x_np <- reticulate::np_array(
+  nn_test_x,
+  dtype = "float32"
+)
+
+nn_train_x_np <- reticulate::np_array(
+  nn_train_x,
+  dtype = "float32"
+)
+
+nn_train_y_np <- reticulate::np_array(
+  as.numeric(training_data$hit == "Hit"),
+  dtype = "float32"
+)
+
+nn_test_y_np <- reticulate::np_array(
+  as.numeric(test_data$hit == "Hit"),
+  dtype = "float32"
+)
+```
+
+```{r}
+nn_model <- keras_model_sequential()
+
+nn_model$add(
+  layer_input(shape = c(19L))
+)
+
+nn_model$add(
+  layer_dense(
+    units = 16L,
+    activation = "relu",
+    input_shape = c(19L)
+  )
+)
+
+nn_model$add(
+  layer_dense(
+    units = 16L,
+    activation = "relu",
+  )
+)
+
+nn_model$add(
+  layer_dense(
+    units = 1L,
+    activation = "sigmoid",
+  )
+)
+
+summary(nn_model)
+```
+```{r}
+nn_model$compile(
+  optimizer = "rmsprop",
+  loss = "binary_crossentropy",
+  metrics = list("accuracy")
+)
+
+nn_history <- nn_model$fit(
+  x = nn_train_x_np,
+  y = nn_train_y_np,
+  epochs = 20L,
+  batch_size = 512L,
+  verbose = 1L
+)
+```
+```{r}
+nn_prob <- nn_model$predict(
+  nn_test_x_np,
+  verbose = 0L
+)
+head(nn_prob)
+
+nn_pred <- ifelse(
+  as.numeric(nn_prob) >= 0.20,
+  "Hit",
+  "Non-Hit"
+)
+
+nn_pred <- factor(
+  nn_pred,
+  levels = c("Non-Hit", "Hit")
+)
+
+nn_cm <- caret::confusionMatrix(
+  nn_pred,
+  test_data$hit,
+  positive = "Hit"
+)
+
+nn_roc <- pROC::roc(
+  test_data$hit,
+  as.numeric(nn_prob),
+  levels = c("Non-Hit", "Hit"),
+  direction = "<"
+)
+
+nn_cm
+pROC::auc(nn_roc)
+```
+The neural network achieved an accuracy of 63.50 percent and an ROC-AUC of 0.6395 when evaluated on the test dataset while using a classification threshold of 0.2.
+The model achieved a sensitivity of 56.56 percent and precision of 28.91 percent.
+The model correctly identified 181 of the 320 hit games, however incorrectly classified 445 non- hit games as hits.
+Compared to other classification models the neural network achieved the highest f1 score, just marginally outperforming logistic regression. But logistic regression had a slightly higher ROC-AUC of 0.6439. This means that neural network did not provide a substantial improvement despite its greater complexity. This could suggest that the relationships within the selected predictors may be captured sufficiently by simpler models.
+
