@@ -17,6 +17,25 @@ R.version.string
 ```
 the code above shows that the R version i have completed my project in is version 4.4.2.
 ```{r}
+# Use Windows binary packages
+#options(pkgType = "binary")
+
+# Install all required packages and dependencies
+#install.packages(
+# c(
+#    "readr", "dplyr", "ggplot2", "caret",
+#    "corrplot", "pROC", "randomForest",
+#    "rpart", "rpart.plot", "knitr", "rmarkdown",
+#    "farver", "scales", "lava",
+#    "parallelly", "future", "future.apply"
+#  ),
+#  repos = "https://cloud.r-project.org",
+#  dependencies = TRUE,
+#  type = "binary"
+#)
+#install.packages("reticulate")
+#reticulate::install_python(version = "3.11.9")
+
 library("readr")
 library("dplyr")
 library("ggplot2")
