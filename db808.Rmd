@@ -22,6 +22,7 @@ library("dplyr")
 library("ggplot2")
 library("caret")
 library("corrplot")
+library("pROC")
 ```
 I have installed and called the above libaries. ggplot2 allows me to create easy graphs from my data. readr lets me read my dataset into R. The library dplyr allows me to manipulate tables easier by providing built in tools. The caret library allows lets me build and evaluate predictive models.
 ```{r}
@@ -332,3 +333,49 @@ logistic_cm <- confusionMatrix(
 logistic_cm
 ```
 This model has shown us a fatal flaw that is missed 318 successful game meaning it is only predicting games to be non-hits. The 79.94 percent accuracy is very misleading as 80 percent of the dataset is non-hit. The sensitivity is very poor with a 0.625 hit detection.
+
+This doesn't mean this model is useless as it might be using an unsuitable classification threshold. We need to look at the predicted probabilities to see if they are all low.
+```{r}
+summary(predicted_prob)
+
+table(cut(
+  predicted_prob,
+  breaks = c(0,0.1,0.2,0.3,0.4,0.5,1),
+  include.lowest = TRUE
+))
+```
+The above data shows that the predicted probabilities are mostly all below 0.5 which is why the gaes are being classified as non-hit.
+
+```{r}
+logistic_roc <- roc(
+  response = test_data$hit,
+  predictor = predicted_prob,
+  levels = c("Non-Hit", "Hit")
+)
+
+auc(logistic_roc)
+
+```
+The above AUC shows that when randomly comparing a hit game with a non-hit game, the model has approximate 64.39 percent chance of assigning the hit a higher predicted probability. This shows that the model has some ability to distinguish between hit games and non-hit games but its predictive performance is weak.
+To finish this model i will be adjusting the classification threshold in order to obtain the best possible performance for my model.
+```{r}
+predicted_class2 <- ifelse(
+  predicted_prob >= 0.2,
+  "Hit",
+  "Non-Hit"
+)
+
+#converts classifications into factors
+predicted_class2 <- factor(
+  predicted_class2,
+  levels = c("Non-Hit", "Hit")
+  )
+
+logistic_cm2 <- confusionMatrix(
+  data = predicted_class2,
+  reference = test_data$hit,
+  positive = "Hit"
+)
+logistic_cm2
+```
+when the classification threshold was lowered to 0.2 the model achieved an accuracy of 61.88 percent, precision of 28.16 percent and sensitivity of 58.44 percent. The model correctly identified 187 of 320 hit games, however 477 non-hit games was classified as hits. Overall this models performance was poor.
